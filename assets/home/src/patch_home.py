@@ -174,3 +174,15 @@ for f in ('layout.css', 'style.css'):
     new = filt(css, allowed)
     open(path, 'w').write(new + '\n')
     print(f, len(css), '->', len(new))
+
+# 7. unmapped.json: keep entries only for components still on the page
+um = f'{HOME}/unmapped.json'
+if os.path.exists('/tmp/home-backup/unmapped.json'):
+    shutil.copy('/tmp/home-backup/unmapped.json', um)
+else:
+    shutil.copy(um, '/tmp/home-backup/unmapped.json')
+u = json.load(open(um))
+ids = set(re.findall(r'id="([^"]+)"', struct))
+u['components'] = {k: v for k, v in u.get('components', {}).items() if k in ids}
+json.dump(u, open(um, 'w'), indent=4)
+print('unmapped kept', list(u['components']))
