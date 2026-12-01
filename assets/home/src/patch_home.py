@@ -128,3 +128,49 @@ if 'comp-hland02' not in sty:
     sty += '\n.comp-hland02 {\n    --backgroundColor: #fffbf2;\n    --backgroundImage: none;\n    --backgroundColorOpacity: 1\n}\n'
     open(f'{HOME}/style.css', 'w').write(sty)
 print('patched', ROOT)
+
+# 6. drop CSS rules for elements that no longer exist on the page
+def blocks(css):
+    out, i, n = [], 0, len(css)
+    while i < n:
+        j = css.find('{', i)
+        if j < 0:
+            tail = css[i:].strip()
+            if tail: out.append((None, tail))
+            break
+        sel = css[i:j].strip()
+        depth, k = 1, j + 1
+        while depth and k < n:
+            if css[k] == '{': depth += 1
+            elif css[k] == '}': depth -= 1
+            k += 1
+        out.append((sel, css[j + 1:k - 1]))
+        i = k
+    return out
+
+def keep_rule(sel, allowed):
+    toks = re.findall(r'\.([A-Za-z_][\w-]*)', sel)
+    return all(t in allowed for t in toks)
+
+def filt(css, allowed):
+    res = []
+    for sel, body in blocks(css):
+        if sel is None:
+            res.append(body); continue
+        if sel.startswith('@media') or sel.startswith('@supports') or sel.startswith('@container'):
+            inner = filt(body, allowed)
+            if inner.strip(): res.append(f'{sel} {{\n{inner}\n}}')
+        elif sel.startswith('@'):
+            res.append(f'{sel} {{{body}}}')
+        elif keep_rule(sel, allowed):
+            res.append(f'{sel} {{{body}}}')
+    return '\n'.join(res)
+
+struct = open(st).read()
+allowed = set(re.findall(r'className="([^"]+)"', struct))
+for f in ('layout.css', 'style.css'):
+    path = f'{HOME}/{f}'
+    css = open(path).read()
+    new = filt(css, allowed)
+    open(path, 'w').write(new + '\n')
+    print(f, len(css), '->', len(new))
