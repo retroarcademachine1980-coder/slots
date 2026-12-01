@@ -30,11 +30,14 @@ json.dump(p, open(pj, 'w'), indent=2)
 st = f'{HOME}/structure.jsx'
 os.makedirs('/tmp/home-backup', exist_ok=True)
 for f in ('structure.jsx', 'layout.css', 'style.css'):
-    shutil.copy(f'{HOME}/{f}', f'/tmp/home-backup/{f}')
+    if os.path.exists(f'/tmp/home-backup/{f}'):
+        shutil.copy(f'/tmp/home-backup/{f}', f'{HOME}/{f}')
+    else:
+        shutil.copy(f'{HOME}/{f}', f'/tmp/home-backup/{f}')
 s = open(st).read()
 start = s.index('export const Structure')
 head_end = s.index('backgroundLayer={[<Background id="comp-muxt9fxx" className="comp-muxt9fxx" />]}')
-head_end = s.index('>', head_end + 90) + 1
+head_end = s.index('\n    >', head_end) + len('\n    >')
 imports = """import Footer_kbgakgyt from '../../global/components/Footer_kbgakgyt'
 import Header_mb7ogqqn from '../../global/components/Header_mb7ogqqn'
 import HomeLanding from '@site/site-code/HomeLanding'
